@@ -23,7 +23,7 @@ use zbus::zvariant::{self, OwnedObjectPath};
 
 use crate::error::ErrorKind;
 use crate::sandbox::Sandbox;
-use crate::{DBusProxy, EditableImage, Error, Image, MimeType, SandboxMechanism, config};
+use crate::{DBusProxy, EditableImage, Error, ImageInner, MimeType, SandboxMechanism, config};
 
 #[derive(Debug)]
 pub struct RemoteProcess<P: DBusProxy> {
@@ -286,7 +286,7 @@ impl RemoteProcess<LoaderProxy<'static>> {
     pub async fn request_frame(
         &self,
         frame_request: FrameRequest,
-        image: &Image,
+        image: &ImageInner,
     ) -> Result<glycin_utils::Frame<SharedMemory>, Error> {
         let frame_request_path = image.frame_request_path();
 

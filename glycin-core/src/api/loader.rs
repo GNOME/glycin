@@ -1,3 +1,4 @@
+use std::ops::DerefMut;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -27,6 +28,7 @@ use crate::main_context::{MainContextSelector, ProvidesMainContext};
 #[cfg(feature = "external")]
 use crate::pool::{PooledProcess, UsageTracker};
 use crate::source::SourceTransmission;
+use crate::util::AsyncMutex;
 use crate::{Error, MAX_TEXTURE_SIZE, Pool, config, icc, orientation, util};
 
 /// Builder pattern for loading images
@@ -235,6 +237,8 @@ impl Loader {
         self,
         binary_loader: ExternalProcessor<LoaderProxy<'static>, SourceTransmission>,
     ) -> Result<Image, Error> {
+        use crate::util::new_async_mutex;
+
         tracing::debug!("Using external loader");
 
         let process = binary_loader.use_process();
@@ -254,7 +258,7 @@ impl Loader {
         let mut details = remote_image.details.into_fungible();
 
         if self.apply_transformations {
-            match Image::transformation_orientation_internal(&details).rotate() {
+            match ImageInner::transformation_orientation_internal(&details).rotate() {
                 Rotation::_90 | Rotation::_270 => {
                     std::mem::swap(&mut details.width, &mut details.height);
                 }
@@ -284,10 +288,12 @@ impl Loader {
         });
 
         Ok(Image {
-            image_loader,
-            details: Arc::new(details),
-            loader: self,
-            mime_type,
+            inner: Arc::new(new_async_mutex(ImageInner {
+                image_loader,
+                details: Arc::new(details),
+                loader: self,
+                mime_type,
+            })),
         })
     }
 
@@ -297,6 +303,8 @@ impl Loader {
         builtin: BuiltinProcessor<P, SourceTransmission>,
         initialization_details: InitializationDetails,
     ) -> Result<Image, Error> {
+        use crate::util::new_async_mutex;
+
         tracing::debug!("Using builtin loader '{}'", builtin.builtin.common().name());
 
         let init_function: Box<dyn Fn(_, _, _) -> _ + Send> = match builtin.builtin {
@@ -355,10 +363,12 @@ impl Loader {
             image_future.join_abort_on_error(file_read_future).await??;
 
         Ok(Image {
-            image_loader: ImageLoader::Builtin(image_loader),
-            details: Arc::new(image_details),
-            loader: self,
-            mime_type,
+            inner: Arc::new(new_async_mutex(ImageInner {
+                image_loader: ImageLoader::Builtin(image_loader),
+                details: Arc::new(image_details),
+                loader: self,
+                mime_type,
+            })),
         })
     }
 
@@ -407,6 +417,11 @@ impl Loader {
 /// Image handle containing metadata and allowing frame requests
 #[derive(Debug)]
 pub struct Image {
+    inner: Arc<AsyncMutex<ImageInner>>,
+}
+
+#[derive(Debug)]
+pub(crate) struct ImageInner {
     pub(crate) loader: Loader,
     image_loader: ImageLoader,
     details: Arc<glycin_utils::ImageDetails<FungibleMemory>>,
@@ -415,7 +430,7 @@ pub struct Image {
 
 static_assertions::assert_impl_all!(Image: Send, Sync);
 
-impl Drop for Image {
+impl Drop for ImageInner {
     fn drop(&mut self) {
         #[cfg(feature = "external")]
         #[allow(irrefutable_let_patterns)]
@@ -455,14 +470,120 @@ impl Image {
         frame_request: FrameRequest,
     ) -> Pin<Box<dyn Future<Output = Result<Frame, Error>> + 'a + Send>> {
         Box::pin(async move {
-            let cancellable = self.loader.cancellable.clone();
-            let timeout = self.loader.limits.inner.timeout;
+            let self_ = self.inner.lock().await;
+            let cancellable = self_.loader.cancellable.clone();
+            let timeout = self_.loader.limits.inner.timeout;
+            let main_context = self_.loader.main_context();
+            let inner = self.inner.clone();
+            drop(self_);
 
-            self.specific_frame_internal(frame_request)
+            let f = move || {
+                async move {
+                    let mut self_ = inner.lock().await;
+                    self_.specific_frame_internal(frame_request).await
+                }
                 .make_cancellable(cancellable)
                 .enforce_timeout(timeout)
-                .await
+            };
+
+            main_context.spawn_from_within(f).await?
         })
+    }
+
+    fn inner(&self) -> impl DerefMut<Target = ImageInner> + '_ {
+        #[cfg(feature = "async-io")]
+        {
+            self.inner.lock_blocking()
+        }
+        #[cfg(feature = "tokio")]
+        {
+            self.inner.blocking_lock()
+        }
+    }
+
+    /// Returns already obtained info
+    pub fn details(&self) -> ImageDetails {
+        self.inner().details()
+    }
+
+    /// Returns detected MIME type of the file
+    pub fn mime_type(&self) -> MimeType {
+        self.inner().mime_type.clone()
+    }
+
+    /// File the image was loaded from
+    ///
+    /// Is `None` if the file was loaded from a stream or binary data.
+    pub fn file(&self) -> Option<gio::File> {
+        self.inner().loader.source.file()
+    }
+
+    /// [`Cancellable`](gio::Cancellable) to cancel operations within this image
+    pub fn cancellable(&self) -> gio::Cancellable {
+        self.inner().loader.cancellable.clone()
+    }
+
+    /// Active sandbox mechanism
+    pub fn active_sandbox_mechanism(&self) -> SandboxMechanism {
+        match &self.inner().image_loader {
+            #[cfg(feature = "external")]
+            ImageLoader::Binary(image_loader) => image_loader.active_sandbox_mechanism,
+            #[cfg(feature = "builtin")]
+            ImageLoader::Builtin(_) => SandboxMechanism::NotSandboxed,
+        }
+    }
+
+    /// Tramsformations to be applied to orient image correctly
+    ///
+    /// If the [`Loader::apply_transformations`] has ben set to `false`, these
+    /// transformations have to be applied to display the image correctly.
+    /// Otherwise, they are applied automatically to the image after loading it.
+    pub fn transformation_orientation(&self) -> Orientation {
+        self.inner().transformation_orientation()
+    }
+}
+
+impl ImageInner {
+    /// Returns already obtained info
+    #[cfg(feature = "external")]
+    pub(crate) fn frame_request_path(&self) -> OwnedObjectPath {
+        #[allow(irrefutable_let_patterns)]
+        if let ImageLoader::Binary(image_loader) = &self.image_loader {
+            image_loader.frame_request.clone()
+        } else {
+            todo!()
+        }
+    }
+
+    pub fn details(&self) -> ImageDetails {
+        ImageDetails::new(self.details.clone())
+    }
+
+    pub fn transformation_orientation(&self) -> Orientation {
+        Self::transformation_orientation_internal(&self.details)
+    }
+
+    fn transformation_orientation_internal(
+        details: &glycin_utils::ImageDetails<FungibleMemory>,
+    ) -> Orientation {
+        if let Some(orientation) = details.transformation_orientation {
+            orientation
+        } else if !details.transformation_ignore_exif {
+            details
+                .metadata_exif
+                .as_ref()
+                .map(|x| x.to_vec())
+                .and_then(|x| match gufo_exif::Exif::for_vec(x) {
+                    Err(err) => {
+                        tracing::warn!("exif: Failed to parse data: {err:?}");
+                        None
+                    }
+                    Ok(x) => x.orientation(),
+                })
+                .unwrap_or(Orientation::Id)
+        } else {
+            Orientation::Id
+        }
     }
 
     async fn specific_frame_internal(
@@ -528,81 +649,6 @@ impl Image {
 
                 Frame::from_loader(frame, self).await
             }
-        }
-    }
-
-    /// Returns already obtained info
-    pub fn details(&self) -> ImageDetails {
-        ImageDetails::new(self.details.clone())
-    }
-
-    /// Returns already obtained info
-    #[cfg(feature = "external")]
-    pub(crate) fn frame_request_path(&self) -> OwnedObjectPath {
-        #[allow(irrefutable_let_patterns)]
-        if let ImageLoader::Binary(image_loader) = &self.image_loader {
-            image_loader.frame_request.clone()
-        } else {
-            todo!()
-        }
-    }
-
-    /// Returns detected MIME type of the file
-    pub fn mime_type(&self) -> MimeType {
-        self.mime_type.clone()
-    }
-
-    /// File the image was loaded from
-    ///
-    /// Is `None` if the file was loaded from a stream or binary data.
-    pub fn file(&self) -> Option<gio::File> {
-        self.loader.source.file()
-    }
-
-    /// [`Cancellable`](gio::Cancellable) to cancel operations within this image
-    pub fn cancellable(&self) -> gio::Cancellable {
-        self.loader.cancellable.clone()
-    }
-
-    /// Active sandbox mechanism
-    pub fn active_sandbox_mechanism(&self) -> SandboxMechanism {
-        match &self.image_loader {
-            #[cfg(feature = "external")]
-            ImageLoader::Binary(image_loader) => image_loader.active_sandbox_mechanism,
-            #[cfg(feature = "builtin")]
-            ImageLoader::Builtin(_) => SandboxMechanism::NotSandboxed,
-        }
-    }
-
-    /// Tramsformations to be applied to orient image correctly
-    ///
-    /// If the [`Loader::apply_transformations`] has ben set to `false`, these
-    /// transformations have to be applied to display the image correctly.
-    /// Otherwise, they are applied automatically to the image after loading it.
-    pub fn transformation_orientation(&self) -> Orientation {
-        Self::transformation_orientation_internal(&self.details)
-    }
-
-    fn transformation_orientation_internal(
-        details: &glycin_utils::ImageDetails<FungibleMemory>,
-    ) -> Orientation {
-        if let Some(orientation) = details.transformation_orientation {
-            orientation
-        } else if !details.transformation_ignore_exif {
-            details
-                .metadata_exif
-                .as_ref()
-                .map(|x| x.to_vec())
-                .and_then(|x| match gufo_exif::Exif::for_vec(x) {
-                    Err(err) => {
-                        tracing::warn!("exif: Failed to parse data: {err:?}");
-                        None
-                    }
-                    Ok(x) => x.orientation(),
-                })
-                .unwrap_or(Orientation::Id)
-        } else {
-            Orientation::Id
         }
     }
 }
@@ -808,7 +854,7 @@ impl Frame {
 
     pub(crate) async fn from_loader<B: ByteData>(
         mut frame: glycin_utils::Frame<B>,
-        image: &mut Image,
+        image: &mut ImageInner,
     ) -> Result<Self, Error> {
         frame.initial_seal().await?;
 

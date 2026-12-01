@@ -1,10 +1,10 @@
 use glycin_utils::{Frame, FungibleMemory, editing};
 
-use crate::Image;
+use crate::ImageInner;
 
 pub fn apply_exif_orientation(
     frame: Frame<FungibleMemory>,
-    image: &Image,
+    image: &ImageInner,
 ) -> Result<Frame<FungibleMemory>, editing::Error> {
     if image.details().transformation_ignore_exif() {
         Ok(frame)
