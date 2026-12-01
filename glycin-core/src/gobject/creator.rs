@@ -61,8 +61,8 @@ glib::wrapper! {
 }
 
 impl GlyCreator {
-    pub async fn new(mime_type: String) -> Result<Self, Error> {
-        let creator = Creator::new(MimeType::new(mime_type.clone())).await?;
+    pub fn new(mime_type: String) -> Result<Self, Error> {
+        let creator = futures_executor::block_on(Creator::new(MimeType::new(mime_type.clone())))?;
 
         let obj = glib::Object::builder::<Self>()
             .property("mime-type", mime_type)

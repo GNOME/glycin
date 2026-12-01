@@ -23,7 +23,7 @@ pub unsafe extern "C" fn gly_creator_new(
     unsafe {
         let mime_type = glib::GStr::from_ptr_checked(mime_type).unwrap().to_string();
 
-        let creator = futures_executor::block_on(gobject::GlyCreator::new(mime_type));
+        let creator = gobject::GlyCreator::new(mime_type);
 
         match creator {
             Ok(creator) => creator.into_glib_ptr(),
