@@ -46,7 +46,7 @@ impl GlyImage {
     }
 
     pub fn specific_frame(&self, frame_request: FrameRequest) -> Result<GlyFrame, Error> {
-        glib::MainContext::new().block_on(async {
+        futures_executor::block_on(async {
             let mut image = self.image();
 
             let mut main_context = MainContextSelector::Managed;

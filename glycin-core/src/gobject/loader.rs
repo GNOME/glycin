@@ -84,7 +84,7 @@ pub mod imp {
         }
 
         fn init(&self, loader: Loader) {
-            glib::MainContext::new().block_on(async {
+            futures_executor::block_on(async {
                 let mut loader_mutex = self.loader.lock().await;
                 if loader_mutex.is_some() {
                     g_critical!(
@@ -171,7 +171,7 @@ impl GlyLoader {
     }
 
     pub fn load(&self) -> Result<GlyImage, crate::Error> {
-        glib::MainContext::new().block_on(async {
+        futures_executor::block_on(async {
             let Some(mut loader) = std::mem::take(&mut *self.imp().loader.lock().await) else {
                 return Err(ErrorKind::LoaderUsedTwice.into());
             };

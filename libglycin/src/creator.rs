@@ -23,7 +23,7 @@ pub unsafe extern "C" fn gly_creator_new(
     unsafe {
         let mime_type = glib::GStr::from_ptr_checked(mime_type).unwrap().to_string();
 
-        let creator = glib::MainContext::new().block_on(gobject::GlyCreator::new(mime_type));
+        let creator = futures_executor::block_on(gobject::GlyCreator::new(mime_type));
 
         match creator {
             Ok(creator) => creator.into_glib_ptr(),
@@ -56,7 +56,7 @@ pub unsafe extern "C" fn gly_creator_create(
     unsafe {
         let obj = gobject::GlyCreator::from_glib_ptr_borrow(&creator);
 
-        let result = glib::MainContext::new().block_on(async move { obj.create().await });
+        let result = futures_executor::block_on(async move { obj.create().await });
 
         match result {
             Ok(image) => image.into_glib_ptr(),
@@ -83,7 +83,7 @@ pub unsafe extern "C" fn gly_creator_add_frame(
         let data = glib::Bytes::from_glib_ptr_borrow(&data).clone();
 
         let new_frame: Result<gobject::GlyNewFrame, glycin_core::Error> =
-            glib::MainContext::new().block_on(obj.add_frame(width, height, memory_format, data));
+            futures_executor::block_on(obj.add_frame(width, height, memory_format, data));
 
         match new_frame {
             Ok(new_frame) => new_frame.into_glib_ptr(),
@@ -110,8 +110,14 @@ pub unsafe extern "C" fn gly_creator_add_frame_with_stride(
         let memory_format = glycin_core::MemoryFormat::try_from(memory_format).unwrap();
         let data = glib::Bytes::from_glib_ptr_borrow(&data).clone();
 
-        let new_frame: Result<gobject::GlyNewFrame, glycin_core::Error> = glib::MainContext::new()
-            .block_on(obj.add_frame_with_stride(width, height, stride, memory_format, data));
+        let new_frame: Result<gobject::GlyNewFrame, glycin_core::Error> =
+            futures_executor::block_on(obj.add_frame_with_stride(
+                width,
+                height,
+                stride,
+                memory_format,
+                data,
+            ));
 
         match new_frame {
             Ok(new_frame) => new_frame.into_glib_ptr(),

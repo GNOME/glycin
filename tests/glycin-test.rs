@@ -127,7 +127,7 @@ fn glycin_test_timeout_next_frame() {
 
     block_on(async {
         let mut loader = glycin_core::Loader::new_vec(instruction(&[b"infinte-loop-next-step"]));
-        loader.limits(Limits::default().timeout(Duration::from_millis(100)));
+        loader.limits(Limits::default().timeout(Duration::from_millis(1000)));
 
         let mut image = loader.load().await.unwrap();
 

@@ -27,6 +27,7 @@ gobject = [
     "glycin-common/gobject",
     "glycin-utils/gobject",
     "dep:tracing-subscriber",
+    "dep:futures-executor",
 ]
 gdk4 = ["dep:gdk"]
 
@@ -52,6 +53,7 @@ async-io = { workspace = true, optional = true }
 async-lock = { workspace = true, optional = true }
 bytemuck.workspace = true
 futures-channel.workspace = true
+futures-executor = { workspace = true, optional = true }
 futures-lite = { workspace = true, optional = true }
 futures-util.workspace = true
 gdk = { workspace = true, optional = true }

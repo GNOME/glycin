@@ -1167,6 +1167,7 @@ dependencies = [
  "async-lock",
  "bytemuck",
  "futures-channel",
+ "futures-executor",
  "futures-lite",
  "futures-util",
  "gdk4",
@@ -1779,6 +1780,7 @@ checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
 name = "libglycin"
 version = "2.3.0-alpha"
 dependencies = [
+ "futures-executor",
  "futures-task",
  "gio",
  "glib",
@@ -2873,6 +2875,7 @@ version = "2.3.0-alpha"
 dependencies = [
  "async-io",
  "blocking",
+ "futures-executor",
  "futures-util",
  "gdk4",
  "gio",
