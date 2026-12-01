@@ -18,7 +18,7 @@ pub struct GlyCicp {
     pub video_full_range_flag: u8,
 }
 
-pub mod imp {
+mod imp {
     use super::*;
 
     #[derive(Default, Debug, glib::Properties)]

@@ -1,11 +1,9 @@
 use gio::prelude::*;
 use glib::ffi::{GBytes, GType};
-use glib::subclass::prelude::*;
 use glib::translate::*;
 use glycin_core::gobject;
 
-pub type GlyEncodedImage =
-    <gobject::encoded_image::imp::GlyEncodedImage as ObjectSubclass>::Instance;
+pub type GlyEncodedImage = <gobject::GlyEncodedImage as ObjectType>::GlibType;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn gly_encoded_image_get_type() -> GType {

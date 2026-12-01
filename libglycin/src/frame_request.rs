@@ -2,12 +2,10 @@ use std::ffi::c_int;
 
 use gio::prelude::*;
 use glib::ffi::GType;
-use glib::subclass::prelude::*;
 use glib::translate::*;
 use glycin_core::gobject;
 
-pub type GlyFrameRequest =
-    <gobject::frame_request::imp::GlyFrameRequest as ObjectSubclass>::Instance;
+pub type GlyFrameRequest = <gobject::GlyFrameRequest as ObjectType>::GlibType;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn gly_frame_request_get_type() -> GType {

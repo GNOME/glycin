@@ -5,7 +5,6 @@ use gio::ffi::{GAsyncReadyCallback, GAsyncResult, GTask};
 use gio::glib;
 use gio::prelude::*;
 use glib::ffi::{GBytes, GError, GStrv, GType, gpointer};
-use glib::subclass::prelude::*;
 use glib::translate::*;
 use glycin_core::{
     MemoryFormatSelection as GlyMemoryFormatSelection, SandboxSelector as GlySandboxSelector,
@@ -15,7 +14,7 @@ use glycin_core::{
 use crate::common::*;
 use crate::*;
 
-pub type GlyLoader = <gobject::loader::imp::GlyLoader as ObjectSubclass>::Instance;
+pub type GlyLoader = <gobject::GlyLoader as ObjectType>::GlibType;
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn gly_loader_new(file: *mut gio::ffi::GFile) -> *mut GlyLoader {

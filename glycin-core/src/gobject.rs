@@ -1,13 +1,13 @@
-pub mod color_mode;
-pub mod creator;
-pub mod encoded_image;
-pub mod frame;
-pub mod frame_details;
-pub mod frame_request;
-pub mod image;
-pub mod loader;
-pub mod new_frame;
-pub mod pixel_density;
+mod color_mode;
+mod creator;
+mod encoded_image;
+mod frame;
+mod frame_details;
+mod frame_request;
+mod image;
+mod loader;
+mod new_frame;
+mod pixel_density;
 
 use std::sync::OnceLock;
 

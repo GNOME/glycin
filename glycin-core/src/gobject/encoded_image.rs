@@ -9,7 +9,7 @@ use crate::EncodedImage;
 
 static_assertions::assert_impl_all!(GlyEncodedImage: Send, Sync);
 
-pub mod imp {
+mod imp {
     use super::*;
 
     #[derive(Default, Debug, glib::Properties)]

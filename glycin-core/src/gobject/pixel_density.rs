@@ -9,7 +9,7 @@ use gufo_common::physical_dimension::PixelsPerPhysicalDimension;
 
 use crate::gobject::GlyPhysicalDimensionUnit;
 
-pub mod imp {
+mod imp {
 
     use std::sync::Mutex;
 

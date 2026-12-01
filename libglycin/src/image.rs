@@ -4,14 +4,13 @@ use std::ptr;
 use gio::ffi::{GAsyncReadyCallback, GAsyncResult, GTask};
 use gio::prelude::*;
 use glib::ffi::{GError, GStrv, GType, gpointer};
-use glib::subclass::prelude::*;
 use glib::translate::*;
 use glycin_core::gobject;
 
 use crate::common::*;
 use crate::*;
 
-pub type GlyImage = <gobject::image::imp::GlyImage as ObjectSubclass>::Instance;
+pub type GlyImage = <gobject::GlyImage as ObjectType>::GlibType;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn gly_image_get_type() -> GType {

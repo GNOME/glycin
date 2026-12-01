@@ -1,11 +1,9 @@
 use gio::prelude::*;
 use glib::ffi::GType;
-use glib::subclass::prelude::*;
 use glib::translate::*;
 use glycin_core::gobject::{self, GlyPhysicalDimensionUnit};
 
-pub type GlyPixelDensity =
-    <gobject::pixel_density::imp::GlyPixelDensity as ObjectSubclass>::Instance;
+pub type GlyPixelDensity = <gobject::GlyPixelDensity as ObjectType>::GlibType;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn gly_pixel_density_get_type() -> GType {

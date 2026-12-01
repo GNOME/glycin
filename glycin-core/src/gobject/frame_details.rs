@@ -8,7 +8,7 @@ use glib::translate::*;
 use crate::FrameDetails;
 use crate::gobject::pixel_density::GlyPixelDensity;
 
-pub mod imp {
+mod imp {
     use super::*;
 
     #[derive(Debug, Default, glib::Properties)]

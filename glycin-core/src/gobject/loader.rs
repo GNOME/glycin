@@ -14,7 +14,7 @@ use crate::{Loader, SandboxSelector, util};
 
 static_assertions::assert_impl_all!(GlyLoader: Send, Sync);
 
-pub mod imp {
+mod imp {
 
     use super::*;
 

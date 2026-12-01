@@ -1,11 +1,9 @@
 use gio::prelude::*;
 use glib::ffi::GType;
-use glib::subclass::prelude::*;
 use glib::translate::*;
 use glycin_core::gobject;
 
-pub type GlyFrameDetails =
-    <gobject::frame_details::imp::GlyFrameDetails as ObjectSubclass>::Instance;
+pub type GlyFrameDetails = <gobject::GlyFrameDetails as ObjectType>::GlibType;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn gly_frame_details_get_type() -> GType {

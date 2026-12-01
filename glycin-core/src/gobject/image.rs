@@ -10,7 +10,7 @@ use crate::{Error, FrameRequest, Image, ImageDetails, MainContextSelector, util}
 
 static_assertions::assert_impl_all!(GlyImage: Send, Sync);
 
-pub mod imp {
+mod imp {
 
     use super::*;
 

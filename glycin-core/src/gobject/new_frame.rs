@@ -28,7 +28,7 @@ pub enum GlyPhysicalDimensionUnit {
     Millimeter = 6,
 }
 
-pub mod imp {
+mod imp {
 
     use super::*;
 

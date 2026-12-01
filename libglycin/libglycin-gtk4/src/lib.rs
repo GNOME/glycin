@@ -1,10 +1,9 @@
-use gdk::ffi::GdkTexture;
 use gdk::glib;
-use glib::subclass::prelude::*;
+use gdk::{ffi::GdkTexture, glib::prelude::*};
 use glib::translate::*;
 use glycin_core::gobject::{self, GlyCicp};
 
-pub type GlyFrame = <gobject::frame::imp::GlyFrame as ObjectSubclass>::Instance;
+pub type GlyFrame = <gobject::GlyFrame as ObjectType>::GlibType;
 
 unsafe extern "C" {
     pub fn gly_frame_get_width(frame: *mut GlyFrame) -> u32;

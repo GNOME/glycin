@@ -1,13 +1,12 @@
 use gio::prelude::*;
 use glib::ffi::{GBytes, GType};
-use glib::subclass::prelude::*;
 use glib::translate::*;
 use glycin_core::gobject;
 use glycin_core::gobject::GlyPhysicalDimensionUnit;
 
 use crate::GlyPixelDensity;
 
-pub type GlyNewFrame = <gobject::new_frame::imp::GlyNewFrame as ObjectSubclass>::Instance;
+pub type GlyNewFrame = <gobject::GlyNewFrame as ObjectType>::GlibType;
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn gly_new_frame_get_type() -> GType {

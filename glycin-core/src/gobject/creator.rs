@@ -14,7 +14,7 @@ use crate::{Creator, Error, MimeType, SandboxSelector, gobject};
 static_assertions::assert_impl_all!(GlyCreator: Send, Sync);
 use super::init;
 
-pub mod imp {
+mod imp {
     use super::*;
 
     #[derive(Default, Debug, glib::Properties)]

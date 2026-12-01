@@ -5,7 +5,6 @@ use gio::ffi::{GAsyncReadyCallback, GAsyncResult, GTask};
 use gio::glib;
 use gio::prelude::*;
 use glib::ffi::{GBytes, GError, GType, gpointer};
-use glib::subclass::prelude::*;
 use glib::translate::*;
 use glycin_core::SandboxSelector as GlySandboxSelector;
 use glycin_core::gobject::{self};
@@ -13,7 +12,7 @@ use glycin_core::gobject::{self};
 use crate::common::*;
 use crate::*;
 
-pub type GlyCreator = <gobject::creator::imp::GlyCreator as ObjectSubclass>::Instance;
+pub type GlyCreator = <gobject::GlyCreator as ObjectType>::GlibType;
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn gly_creator_new(
