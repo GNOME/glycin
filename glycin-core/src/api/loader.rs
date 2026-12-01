@@ -1,4 +1,3 @@
-use std::ops::DerefMut;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -28,7 +27,6 @@ use crate::main_context::{MainContextSelector, ProvidesMainContext};
 #[cfg(feature = "external")]
 use crate::pool::{PooledProcess, UsageTracker};
 use crate::source::SourceTransmission;
-use crate::util::AsyncMutex;
 use crate::{Error, MAX_TEXTURE_SIZE, Pool, config, icc, orientation, util};
 
 /// Builder pattern for loading images
@@ -237,8 +235,6 @@ impl Loader {
         self,
         binary_loader: ExternalProcessor<LoaderProxy<'static>, SourceTransmission>,
     ) -> Result<Image, Error> {
-        use crate::util::new_async_mutex;
-
         tracing::debug!("Using external loader");
 
         let process = binary_loader.use_process();
@@ -288,7 +284,7 @@ impl Loader {
         });
 
         Ok(Image {
-            inner: Arc::new(new_async_mutex(ImageInner {
+            inner: Arc::new(async_lock::RwLock::new(ImageInner {
                 image_loader,
                 details: Arc::new(details),
                 loader: self,
@@ -363,7 +359,7 @@ impl Loader {
             image_future.join_abort_on_error(file_read_future).await??;
 
         Ok(Image {
-            inner: Arc::new(new_async_mutex(ImageInner {
+            inner: Arc::new(async_lock::RwLock::new(ImageInner {
                 image_loader: ImageLoader::Builtin(image_loader),
                 details: Arc::new(image_details),
                 loader: self,
@@ -417,7 +413,7 @@ impl Loader {
 /// Image handle containing metadata and allowing frame requests
 #[derive(Debug)]
 pub struct Image {
-    inner: Arc<AsyncMutex<ImageInner>>,
+    inner: Arc<async_lock::RwLock<ImageInner>>,
 }
 
 #[derive(Debug)]
@@ -470,7 +466,7 @@ impl Image {
         frame_request: FrameRequest,
     ) -> Pin<Box<dyn Future<Output = Result<Frame, Error>> + 'a + Send>> {
         Box::pin(async move {
-            let self_ = self.inner.lock().await;
+            let self_ = self.inner.read().await;
             let cancellable = self_.loader.cancellable.clone();
             let timeout = self_.loader.limits.inner.timeout;
             let main_context = self_.loader.main_context();
@@ -479,7 +475,7 @@ impl Image {
 
             let f = move || {
                 async move {
-                    let mut self_ = inner.lock().await;
+                    let mut self_ = inner.write().await;
                     self_.specific_frame_internal(frame_request).await
                 }
                 .make_cancellable(cancellable)
@@ -490,15 +486,12 @@ impl Image {
         })
     }
 
-    pub(crate) fn inner(&self) -> impl DerefMut<Target = ImageInner> + '_ {
-        #[cfg(feature = "async-io")]
-        {
-            self.inner.lock_blocking()
-        }
-        #[cfg(feature = "tokio")]
-        {
-            self.inner.blocking_lock()
-        }
+    pub(crate) fn inner(&self) -> async_lock::RwLockReadGuard<'_, ImageInner> {
+        self.inner.read_blocking()
+    }
+
+    pub(crate) fn inner_write(&self) -> async_lock::RwLockWriteGuard<'_, ImageInner> {
+        self.inner.write_blocking()
     }
 
     /// Returns already obtained info

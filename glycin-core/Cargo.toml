@@ -16,7 +16,6 @@ default = ["async-io"]
 async-io = [
     "dep:async-fs",
     "dep:async-io",
-    "dep:async-lock",
     "dep:futures-lite",
     "glycin-utils/async-io",
     "zbus?/async-io",
@@ -50,7 +49,7 @@ workspace = true
 [dependencies]
 async-fs = { workspace = true, optional = true }
 async-io = { workspace = true, optional = true }
-async-lock = { workspace = true, optional = true }
+async-lock.workspace = true
 bytemuck.workspace = true
 futures-channel.workspace = true
 futures-executor = { workspace = true, optional = true }

@@ -52,12 +52,12 @@ impl GlyImage {
             let mut main_context = MainContextSelector::Managed;
             std::mem::swap(
                 &mut main_context,
-                &mut image.inner().loader.main_context_selector,
+                &mut image.inner_write().loader.main_context_selector,
             );
 
             let frame = image.specific_frame(frame_request).await?;
 
-            image.inner().loader.main_context_selector = main_context;
+            image.inner_write().loader.main_context_selector = main_context;
 
             Ok(GlyFrame::new(frame))
         })
