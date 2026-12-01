@@ -50,11 +50,14 @@ impl GlyImage {
             let mut image = self.image();
 
             let mut main_context = MainContextSelector::Managed;
-            std::mem::swap(&mut main_context, &mut image.loader.main_context_selector);
+            std::mem::swap(
+                &mut main_context,
+                &mut image.inner().loader.main_context_selector,
+            );
 
             let frame = image.specific_frame(frame_request).await?;
 
-            image.loader.main_context_selector = main_context;
+            image.inner().loader.main_context_selector = main_context;
 
             Ok(GlyFrame::new(frame))
         })
@@ -90,6 +93,6 @@ impl GlyImage {
     }
 
     pub fn main_context(&self) -> glib::MainContext {
-        self.image().loader.main_context()
+        self.image().inner().loader.main_context()
     }
 }

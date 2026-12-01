@@ -490,7 +490,7 @@ impl Image {
         })
     }
 
-    fn inner(&self) -> impl DerefMut<Target = ImageInner> + '_ {
+    pub(crate) fn inner(&self) -> impl DerefMut<Target = ImageInner> + '_ {
         #[cfg(feature = "async-io")]
         {
             self.inner.lock_blocking()
